@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Simulator “Bagaimana Jika” – Risiko Kebakaran Gambut Sabangau</title>
+<meta name="claude:search" content="Aplikasi web simulator risiko kebakaran lahan gambut. Pengguna menggeser slider muka air tanah, kelembapan, dan curah hujan lalu melihat kelas risiko berubah. Memuat imputasi data Sabangau, evaluasi RMSE/MAPE, proyeksi 4 hari, dan metodologi. Mirip dashboard what-if / peatfr.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="style.css"></head><body><main>
+<h1>Simulator “Bagaimana Jika”</h1>
+<div class="sub">Risiko kebakaran lahan gambut · data harian Sabangau, Kalimantan Tengah (192 hari) · UAS Sistem Informasi Kehutanan</div>
+<nav><a href="#sim">Simulator</a><a href="#data">Data</a><a href="#imp">Imputasi</a><a href="#eval">Evaluasi</a><a href="#proj">Proyeksi</a><a href="#aturan">Aturan</a><a href="#metode">Metodologi</a></nav>
+
+<section id="sim"><h2>1. Simulator: geser, lihat kelas risikonya</h2>
+<div class="row"><button onclick="preset('now')">Kondisi hari terakhir</button><button onclick="preset('rain')">Hujan lebat</button><button onclick="preset('dry')">Kemarau ekstrem</button><button onclick="preset('ok')">Gambut basah</button></div>
+<div class="sl"><label>Muka air tanah <span id="vWT"></span></label><input id="sWT" type="range" min="-1.2" max="0.1" step="0.01"></div>
+<div class="sl"><label>Kelembapan tanah <span id="vSM"></span></label><input id="sSM" type="range" min="0" max="80" step="1"></div>
+<div class="sl"><label>Curah hujan harian <span id="vRf"></span></label><input id="sRf" type="range" min="0" max="0.2" step="0.005"></div>
+<div id="simOut"></div>
+<div class="bar"><i id="pin"></i></div><div class="sub">Posisi muka air: kiri = sangat dalam (−1,2 m), kanan = di atas permukaan. Garis ambang regulasi −0,4 m.</div>
+</section>
+
+<section id="data"><h2>2. Data dan titik hilang</h2>
+<div class="row"><select id="var"></select><span class="leg" id="miss"></span></div>
+<div id="c1"></div><div class="leg">Garis = data asli; pita merah = hari data hilang.</div>
+<details><summary>Tabel data (192 baris)</summary><div class="sw" style="max-height:300px;overflow:auto"><table id="tbl"></table></div></details>
+</section>
+
+<section id="imp"><h2>3. Imputasi: asli vs hasil</h2>
+<div id="c2"></div>
+<div class="leg"><b style="background:var(--tx)"></b>Asli<b style="background:var(--c1)"></b>Interpolasi linier<b style="background:var(--c2)"></b>Rata-rata bergerak (±3 hari)</div>
+</section>
+
+<section id="eval"><h2>4. Evaluasi: sembunyikan ±10%, imputasi, hitung error</h2>
+<div class="row"><button onclick="seed++;evalRun()">Acak ulang</button><span class="leg" id="evInfo"></span></div>
+<div class="sw"><table id="evT"></table></div><p id="best"></p>
+<div class="sub">Rata-rata 200 kali pengacakan, sehingga hasilnya stabil:</div><div class="sw"><table id="evA"></table></div>
+</section>
+
+<section id="proj"><h2>5. Proyeksi 4 hari ke depan</h2>
+<div class="row"><label>Jumlah titik terakhir (N): <b id="nv">14</b></label><input id="nN" type="range" min="5" max="40" value="14"></div>
+<div id="c3"></div><div id="pj"></div>
+<p class="sub">Alasan: regresi linier dari N titik terakhir dipilih karena sederhana, transparan, dan cocok untuk tren turun muka air saat kemarau. Kelemahannya: tidak menangkap hujan mendadak. Kelembapan diproyeksikan dengan cara yang sama; curah hujan diasumsikan sama dengan rata-rata 7 hari terakhir.</p></section>
+
+<section id="aturan"><h2>6. Aturan klasifikasi risiko</h2>
+<div class="sw"><table id="rules"></table></div>
+<p><b>Langkah 1 (muka air tanah):</b> ≥ −0,4 m → Rendah; −0,4 sampai −0,6 → Sedang; −0,6 sampai −0,9 → Tinggi; &lt; −0,9 → Ekstrem.<br>
+<b>Langkah 2 (kelembapan):</b> jika kelembapan tanah &lt; 40% naikkan satu kelas.<br>
+<b>Langkah 3 (hujan):</b> jika curah hujan ≥ 0,05 per hari turunkan satu kelas (minimal Rendah).</p>
+<p class="sub">Batas −0,6 dan −0,9, 40%, dan 0,05 adalah pilihan penulis untuk keperluan tugas ini, bukan angka regulasi. Hanya −0,4 m yang bersumber dari PP No. 57 Tahun 2016.</p></section>
+
+<section id="metode"><h2>7. Metodologi dan keterbatasan</h2>
+<p><b>Sumber data.</b> 192 pengamatan harian lahan gambut Sabangau, Kalimantan Tengah (suhu, muka air tanah, kelembapan tanah, curah hujan) dari berkas CSV yang dibagikan dosen. Terdapat 4 hari dengan nilai kosong (hari 114–116 dan 145), dan data tidak dikarang.</p>
+<p><b>Metode.</b> Nilai kosong diisi dengan interpolasi linier dan rata-rata bergerak (jendela ±3 hari). Akurasi dinilai dengan menyembunyikan ±10% nilai yang diketahui secara acak, lalu menghitung RMSE dan MAPE (MAPE melewati nilai asli nol). Proyeksi memakai regresi linier kuadrat terkecil. Klasifikasi memakai aturan bertingkat yang ditampilkan pada bagian 6. Alur ini adalah penyederhanaan dari tiga tahap paket R <i>peatfr</i> (imputasi, peramalan, indeks kerentanan). Kode ditulis sendiri tanpa menyalin peatfr-web atau pfrsim.</p>
+<p><b>Asumsi.</b> Muka air tanah negatif berarti di bawah permukaan; satuan curah hujan tidak dinyatakan pada CSV; deret dianggap berjarak harian merata.</p>
+<p><b>Keterbatasan.</b> Hanya satu lokasi dan 192 hari; tidak ada validasi terhadap kejadian api; ambang kelas selain −0,4 m tidak dikalibrasi; proyeksi linier tidak memperhitungkan hujan mendatang; <b>aplikasi ini bukan alat peringatan resmi</b> dan tidak boleh menjadi satu-satunya dasar keputusan lapangan.</p>
+<p class="sub">Rujukan: Mahdiyasa et al. (2025), Ecological Informatics, doi:10.1016/j.ecoinf.2025.103532; Taufik et al. (2022), Agricultural and Forest Meteorology; github.com/mellygsln/peatfr (hanya dipelajari); PP No. 57/2016; Syam’ani (2025), Pemrosesan Citra Penginderaan Jauh Berbasis Python dan GEE, ULM Press. Tanpa pustaka eksternal (HTML, CSS, JS, SVG murni).</p></section>
+</main>
+<script src="data.js"></script>
+<script src="app.js"></script></body></html>
